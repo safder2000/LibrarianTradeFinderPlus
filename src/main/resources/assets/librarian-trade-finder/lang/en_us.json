@@ -43,5 +43,6 @@
     "tradefinderui.enchantments.price.tooltip.title": "Set the maximum price for this enchantment.",
     "tradefinderui.enchantments.level.tooltip": "Set the level for this enchantment.",
     "tradefinderui.enchantments.price.name": "Max Price",
-    "tradefinderui.enchantments.level.name": "Level"
+    "tradefinderui.enchantments.level.name": "Level",
+    "key.librarian-trade-finder.overlay": "Villager job overlay"
 }

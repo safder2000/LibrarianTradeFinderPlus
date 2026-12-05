@@ -3,7 +3,7 @@
 	"id": "librarian-trade-finder",
 	"version": "${version}",
 	"name": "Librarian Trade Finder",
-	"description": "A fabric mod that helps you find the enchantments you need from a Librarian Villager.",
+	"description": "A fabric mod that helps you find the enchantments you need from a Librarian Villager. SusPoocha edition: price sliders, search, lectern pickup, villager job overlay.",
 	"authors": [
 		"Greenman999#8421"
 	],

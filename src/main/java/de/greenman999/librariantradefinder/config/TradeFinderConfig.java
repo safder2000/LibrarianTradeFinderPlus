@@ -12,6 +12,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import java.io.IOException;
@@ -32,7 +33,21 @@ public class TradeFinderConfig {
     public boolean preventAxeBreaking = true;
     public boolean tpToVillager = false;
     public boolean legitMode = true;
-    public boolean slowMode = false;
+    // ticks between steps, 0 = off
+    public int slowDelay = 0;
+    public boolean pickupLectern = false;
+    public boolean showSkipped = true;
+
+    public boolean overlay = true;
+    public boolean overlayLabels = true;
+    public boolean overlayBlocks = true;
+    public boolean overlayLines = true;
+    public boolean overlayChat = true;
+    public boolean overlayQuietWhileSearching = true;
+
+    public boolean slowMode() {
+        return slowDelay > 0;
+    }
 
     public HashMap<Enchantment, EnchantmentOption> enchantments = new HashMap<>();
 
@@ -65,7 +80,16 @@ public class TradeFinderConfig {
             json.addProperty("preventAxeBreaking", preventAxeBreaking);
             json.addProperty("tpToVillager", tpToVillager);
             json.addProperty("legitMode", legitMode);
-            json.addProperty("slowMode", slowMode);
+            json.addProperty("slowMode", slowMode());
+            json.addProperty("slowDelay", slowDelay);
+            json.addProperty("pickupLectern", pickupLectern);
+            json.addProperty("showSkipped", showSkipped);
+            json.addProperty("overlay", overlay);
+            json.addProperty("overlayLabels", overlayLabels);
+            json.addProperty("overlayBlocks", overlayBlocks);
+            json.addProperty("overlayLines", overlayLines);
+            json.addProperty("overlayChat", overlayChat);
+            json.addProperty("overlayQuietWhileSearching", overlayQuietWhileSearching);
 
             JsonObject enchantmentsJson = new JsonObject();
 
@@ -107,8 +131,18 @@ public class TradeFinderConfig {
                     tpToVillager = json.getAsJsonPrimitive("tpToVillager").getAsBoolean();
                 if (json.has("legitMode"))
                     legitMode = json.getAsJsonPrimitive("legitMode").getAsBoolean();
-                if (json.has("slowMode"))
-                    slowMode = json.getAsJsonPrimitive("slowMode").getAsBoolean();
+                if (json.has("slowDelay"))
+                    slowDelay = Math.max(0, Math.min(40, json.getAsJsonPrimitive("slowDelay").getAsInt()));
+                else if (json.has("slowMode") && json.getAsJsonPrimitive("slowMode").getAsBoolean())
+                    slowDelay = 3;
+                pickupLectern = bool(json, "pickupLectern", pickupLectern);
+                showSkipped = bool(json, "showSkipped", showSkipped);
+                overlay = bool(json, "overlay", overlay);
+                overlayLabels = bool(json, "overlayLabels", overlayLabels);
+                overlayBlocks = bool(json, "overlayBlocks", overlayBlocks);
+                overlayLines = bool(json, "overlayLines", overlayLines);
+                overlayChat = bool(json, "overlayChat", overlayChat);
+                overlayQuietWhileSearching = bool(json, "overlayQuietWhileSearching", overlayQuietWhileSearching);
                 if (json.has("enchantments")) {
                     JsonObject enchantmentsJson = json.getAsJsonObject("enchantments");
                     enchantmentsJson.entrySet().forEach(entry -> {
@@ -131,6 +165,7 @@ public class TradeFinderConfig {
                         enchantmentConfigs.containsKey(resLocation)
                                 ? enchantmentConfigs.get(resLocation)
                                 : new EnchantmentOption(enchantment, false);
+                enchantmentOption.clampPrice();
                 enchantments.put(enchantment, enchantmentOption);
             }
 
@@ -140,6 +175,27 @@ public class TradeFinderConfig {
             LibrarianTradeFinder.LOGGER.info("Config file loaded successfully. Enchantments size: {}", enchantments.size());
         } catch (IOException e) {
             LibrarianTradeFinder.LOGGER.error("Failed to load config file", e);
+        }
+    }
+
+    private static boolean bool(JsonObject json, String key, boolean fallback) {
+        return json.has(key) ? json.getAsJsonPrimitive(key).getAsBoolean() : fallback;
+    }
+
+    // book price: 2 + 3*level + rand(4 + 10*level), doubled for #double_trade_price, capped at 64
+    public static int minPrice(Enchantment enchantment, int level) {
+        return Math.min(64, (2 + 3 * level) * priceMultiplier(enchantment));
+    }
+
+    public static int maxPrice(Enchantment enchantment, int level) {
+        return Math.min(64, (6 + 13 * level) * priceMultiplier(enchantment));
+    }
+
+    public static int priceMultiplier(Enchantment enchantment) {
+        try {
+            return getEnchantmentRegistry().wrapAsHolder(enchantment).is(EnchantmentTags.DOUBLE_TRADE_PRICE) ? 2 : 1;
+        } catch (RuntimeException e) {
+            return 1;
         }
     }
 
@@ -185,6 +241,12 @@ public class TradeFinderConfig {
 
         public void setLevel(int level) {
             this.level = level;
+            clampPrice();
+        }
+
+        public void clampPrice() {
+            level = Math.max(1, Math.min(level, enchantment.getMaxLevel()));
+            maxPrice = Math.max(minPrice(enchantment, level), Math.min(64, maxPrice));
         }
 
         public void setMaxPrice(int maxPrice) {

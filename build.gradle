@@ -57,3 +57,13 @@ jar {
 loom {
 	accessWidenerPath = file("src/main/resources/librarian-trade-finder.accesswidener")
 }
+loom {
+	runs {
+		worldtest {
+			client()
+			name "World test"
+			vmArg "-Dtradefinder.worldtest=true"
+			runDir "run"
+		}
+	}
+}

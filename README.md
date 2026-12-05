@@ -1,6 +1,14 @@
 # Librarian Trade Finder
 A fabric mod that helps you find the enchantments you need from a Librarian Villager.
 
+## This fork
+Based on [Greeenman999/LibrarianTradeFinder](https://github.com/Greeenman999/LibrarianTradeFinder) 2.5.0 (Minecraft 26.1.2). Changes:
+- Config screen: enchantment search, selected enchantments listed first, level button and a price slider per enchantment. The slider can't go below the cheapest possible price for that level.
+- Slow mode is a slider (0 to 40 ticks per step).
+- Pick up lectern: collects the broken lectern (walking to it if needed) so one lectern is enough.
+- Skipped books and their prices can be printed in chat while searching.
+- Villager overlay (F7): job, level and trade state above villagers, and which villager took which job block.
+
 ## Demo
 
 https://user-images.githubusercontent.com/81023792/215837935-cf4967b6-59c7-4fef-88cf-0eba47f0b69f.mp4

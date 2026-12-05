@@ -65,6 +65,7 @@ public class TradeFinder {
 
     public static void stop() {
         state = TradeState.IDLE;
+        LecternPickup.reset();
 
         enchantment = null;
         maxBookPrice = 0;
@@ -145,6 +146,8 @@ public class TradeFinder {
         }
 
         Villager foundVillager = (Villager) closestEntity;
+        Villager linked = blockPos == null ? null : de.greenman999.librariantradefinder.jobsight.JobSight.villagerLinkedTo(blockPos);
+        if (linked != null && linked.getVillagerData().profession().is(VillagerProfession.LIBRARIAN)) foundVillager = linked;
         if(foundVillager == null) {
             HudUtils.chatMessage(HudUtils.textTranslatable(ChatFormatting.RED, "commands.tradefinder.select.no-librarian-found"));
             return false;
@@ -178,6 +181,8 @@ public class TradeFinder {
         switch (state) {
             case CHECK -> HudUtils.overlayMessage(HudUtils.textTranslatable(ChatFormatting.GRAY, "librarian-trade-finder.actionbar.status.check", tries), false);
             case BREAK -> HudUtils.overlayMessage(HudUtils.textTranslatable(ChatFormatting.GRAY, "librarian-trade-finder.actionbar.status.break", tries), false);
+            case PICKUP -> HudUtils.overlayMessage(HudUtils.text("picking up lectern -- attempt: " + tries, ChatFormatting.GRAY), false);
+            case RETURN -> HudUtils.overlayMessage(HudUtils.text("walking back -- attempt: " + tries, ChatFormatting.GRAY), false);
             case PLACE -> HudUtils.overlayMessage(HudUtils.textTranslatable(ChatFormatting.GRAY, "librarian-trade-finder.actionbar.status.place", tries), false);
             case SELECT_MANUAL -> HudUtils.overlayMessage(HudUtils.textTranslatable(ChatFormatting.GRAY, "librarian-trade-finder.actionbar.status.select-manual"), false);
         }
@@ -185,7 +190,7 @@ public class TradeFinder {
         if((state == TradeState.CHECK || state == TradeState.WAITING_FOR_PACKET) && villager.getVillagerData().profession().is(VillagerProfession.LIBRARIAN)) {
             Vec3 villagerPosition = new Vec3(villager.getX(), villager.getY() + (double) villager.getEyeHeight(Pose.STANDING), villager.getZ());
 
-            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode) {
+            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode()) {
                 if(RotationTools.isRotated && !finishedCheckLook) {
                     finishedCheckLook = true;
                     startedCheckLook = false;
@@ -201,12 +206,12 @@ public class TradeFinder {
                 player.lookAt(EntityAnchorArgument.Anchor.EYES, villagerPosition);
             }
 
-            if(LibrarianTradeFinder.getConfig().slowMode) {
+            if(LibrarianTradeFinder.getConfig().slowMode()) {
                 if(interactDelay > 0) {
                     interactDelay--;
                     return;
                 }
-                interactDelay = 2;
+                interactDelay = LibrarianTradeFinder.getConfig().slowDelay;
             }
 
             InteractionResult result = null;
@@ -234,7 +239,7 @@ public class TradeFinder {
 
         } else if(state == TradeState.BREAK) {
             BlockPos toPlace = lecternPos.below();
-            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode) {
+            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode()) {
                 if(RotationTools.isRotated && !finishedBreakLook) {
                     finishedBreakLook = true;
                     startedBreakLook = false;
@@ -260,26 +265,32 @@ public class TradeFinder {
                 }
             }
             if (mc.level != null && mc.level.getBlockState(lecternPos).getBlock() instanceof LecternBlock && mc.gameMode != null) {
+                LecternPickup.beforeBreak(player);
                 player.swing(InteractionHand.MAIN_HAND, true);
                 mc.gameMode.continueDestroyBlock(lecternPos, Direction.UP);
                 player.connection
                         .send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
             }else {
                 finishedPlaceLook = false;
-                state = TradeState.PLACE;
+                state = LibrarianTradeFinder.getConfig().pickupLectern && !LibrarianTradeFinder.getConfig().tpToVillager
+                        ? LecternPickup.start(player) : TradeState.PLACE;
                 if(LibrarianTradeFinder.getConfig().tpToVillager && mc.getConnection() != null) {
                     prevPos = mc.player.position();
                     mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(villager.getX(), villager.getY(), villager.getZ(), true, false));
                 }
             }
 
+        } else if (state == TradeState.PICKUP || state == TradeState.RETURN) {
+            TradeState next = LecternPickup.tick(mc, player, lecternPos);
+            if (next == TradeState.IDLE) stop();
+            else state = next;
         } else if (state == TradeState.PLACE) {
             if(LibrarianTradeFinder.getConfig().tpToVillager && mc.getConnection() != null) {
                 mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(prevPos.x, prevPos.y, prevPos.z, true, false));
             }
 
             BlockPos toPlace = lecternPos.below();
-            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode) {
+            if(LibrarianTradeFinder.getConfig().legitMode && LibrarianTradeFinder.getConfig().slowMode()) {
                 //mc.player.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, new Vec3d(toPlace.getX() + 0.5, toPlace.getY() + 1.0, toPlace.getZ() + 0.5));
                 if(RotationTools.isRotated && !finishedPlaceLook) {
                     finishedPlaceLook = true;
@@ -297,12 +308,20 @@ public class TradeFinder {
                 player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(toPlace.getX() + 0.5, toPlace.getY() + 1.0, toPlace.getZ() + 0.5));
             }
 
-            if(LibrarianTradeFinder.getConfig().slowMode) {
+            if(LibrarianTradeFinder.getConfig().slowMode()) {
                 if(placeDelay > 0) {
                     placeDelay--;
                     return;
                 }
-                placeDelay = 3;
+                placeDelay = LibrarianTradeFinder.getConfig().slowDelay + 1;
+            }
+
+            if (LecternPickup.countLecterns(player) == 0) {
+                stop();
+                HudUtils.chatMessage(HudUtils.text(LibrarianTradeFinder.getConfig().pickupLectern
+                        ? "Stopped: no lectern left to place (the dropped one could not be picked up)."
+                        : "Stopped: no lectern left to place. Turn on \"Pick up lectern\" in the options to reuse the one you break.", ChatFormatting.RED));
+                return;
             }
 
 

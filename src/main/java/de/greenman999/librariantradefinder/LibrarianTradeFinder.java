@@ -1,6 +1,7 @@
 package de.greenman999.librariantradefinder;
 
 import de.greenman999.librariantradefinder.config.TradeFinderConfig;
+import de.greenman999.librariantradefinder.jobsight.JobSight;
 import de.greenman999.librariantradefinder.screens.ControlUi;
 import de.greenman999.librariantradefinder.util.HudUtils;
 import net.fabricmc.api.ClientModInitializer;
@@ -61,6 +62,8 @@ public class LibrarianTradeFinder implements ClientModInitializer {
 		));
 
         Commands.registerCommands();
+		JobSight.init();
+		if (Boolean.getBoolean("tradefinder.worldtest")) WorldTest.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			TradeFinder.tick();

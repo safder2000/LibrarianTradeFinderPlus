@@ -5,6 +5,8 @@ public enum TradeState {
     CHECK,
     WAITING_FOR_PACKET,
     BREAK,
+    PICKUP,
+    RETURN,
     PLACE,
     SELECT_MANUAL
 }
