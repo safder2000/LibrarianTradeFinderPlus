@@ -23,6 +23,10 @@ public class Commands {
     private static void register(String base) {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(literal(base)
+                    .executes(context -> {
+                        openConfig();
+                        return 1;
+                    })
                     .then(literal("select")
                         .then(literal("manual").executes(context -> {
                             TradeFinder.selectManual();

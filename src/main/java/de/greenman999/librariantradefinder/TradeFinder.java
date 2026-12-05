@@ -2,20 +2,16 @@ package de.greenman999.librariantradefinder;
 
 import de.greenman999.librariantradefinder.config.TradeFinderConfig;
 import de.greenman999.librariantradefinder.util.HudUtils;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.HashedStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
@@ -89,6 +85,7 @@ public class TradeFinder {
         }
         HudUtils.chatMessage(HudUtils.textTranslatable(ChatFormatting.GREEN, "commands.tradefinder.start.success-list"));
         tries = 0;
+        begin();
         return 1;
     }
 
@@ -107,7 +104,17 @@ public class TradeFinder {
             return 0;
         }
         HudUtils.chatMessage(HudUtils.textTranslatable(ChatFormatting.GREEN, "commands.tradefinder.start.success-single"));
+        begin();
         return 1;
+    }
+
+    private static void begin() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) return;
+        SearchSpot.refresh();
+        if (LibrarianTradeFinder.getConfig().autoAxe) InvTools.ensureAxe(mc, player, LibrarianTradeFinder.getConfig().preventAxeBreaking, true);
+        if (!LibrarianTradeFinder.getConfig().tpToVillager && LecternPickup.walkToSpot(player)) state = TradeState.RETURN;
     }
 
     public static boolean select() {
@@ -155,6 +162,7 @@ public class TradeFinder {
 
         villager = foundVillager;
         lecternPos = blockPos;
+        SearchSpot.refresh();
 
         HudUtils.chatMessage(HudUtils.textTranslatable(ChatFormatting.GREEN, "commands.tradefinder.select.success"));
         return true;
@@ -254,6 +262,13 @@ public class TradeFinder {
             } else if (LibrarianTradeFinder.getConfig().legitMode) {
                 player.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(toPlace.getX() + 0.5, toPlace.getY() + 1.0, toPlace.getZ() + 0.5));
             }
+            if (LibrarianTradeFinder.getConfig().autoAxe
+                    && InvTools.ensureAxe(mc, player, LibrarianTradeFinder.getConfig().preventAxeBreaking, false) == InvTools.Axe.ALL_WORN
+                    && LibrarianTradeFinder.getConfig().preventAxeBreaking) {
+                stop();
+                HudUtils.chatMessage(HudUtils.text("Stopped: every axe you carry is about to break.", ChatFormatting.RED));
+                return;
+            }
             Inventory inventory = player.getInventory();
             ItemStack mainHand = inventory.getSelectedItem();
             if(mainHand.getItem() instanceof AxeItem) {
@@ -282,6 +297,8 @@ public class TradeFinder {
 
         } else if (state == TradeState.PICKUP || state == TradeState.RETURN) {
             TradeState next = LecternPickup.tick(mc, player, lecternPos);
+            if (next == TradeState.CHECK) finishedCheckLook = false;
+            if (next == TradeState.PLACE) finishedPlaceLook = false;
             if (next == TradeState.IDLE) stop();
             else state = next;
         } else if (state == TradeState.PLACE) {
@@ -325,64 +342,17 @@ public class TradeFinder {
             }
 
 
-            if(!mc.player.getOffhandItem().getItem().equals(Items.LECTERN) && mc.gameMode != null) {
-                if (mc.player.inventoryMenu == mc.player.containerMenu) {
-                    for (int i = 9; i < 45; i++) {
-                        if (mc.player.getInventory().getItem(i >= 36 ? i - 36 : i).getItem() == Items.LECTERN) {
-                            boolean itemInOffhand = !mc.player.getOffhandItem().isEmpty();
-                            var container = mc.player.containerMenu;
-
-                            ContainerInput pickupInput = ContainerInput.PICKUP;
-                            Int2ObjectMap<HashedStack> emptyChangedSlots = new Int2ObjectOpenHashMap<>();
-                            HashedStack emptyCarried = HashedStack.EMPTY;
-                            int stateId = container.getStateId();
-
-                            mc.player.connection.send(new ServerboundContainerClickPacket(
-                                    container.containerId,
-                                    stateId,
-                                    (short) i,
-                                    (byte) 0,
-                                    pickupInput,
-                                    emptyChangedSlots,
-                                    emptyCarried
-                            ));
-
-                            mc.player.connection.send(new ServerboundContainerClickPacket(
-                                    container.containerId,
-                                    stateId,
-                                    (short) 45,
-                                    (byte) 0,
-                                    pickupInput,
-                                    emptyChangedSlots,
-                                    emptyCarried
-                            ));
-
-                            if (itemInOffhand) {
-                                mc.player.connection.send(new ServerboundContainerClickPacket(
-                                        container.containerId,
-                                        stateId,
-                                        (short) i,
-                                        (byte) 0,
-                                        pickupInput,
-                                        emptyChangedSlots,
-                                        emptyCarried
-                                ));
-                            }
-
-                            break;
+            InvTools.lecternsToOffhand(mc, player);
+            if (!mc.player.getOffhandItem().is(Items.LECTERN)) {
+                // fallback when the inventory can't be clicked: swap a hotbar lectern into the offhand
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getItem(i).is(Items.LECTERN)) {
+                        if (i != mc.player.getInventory().getSelectedSlot()) {
+                            mc.player.getInventory().setSelectedSlot(i);
+                            mc.player.connection.send(new ServerboundSetCarriedItemPacket(i));
                         }
-                    }
-                } else {
-                    for (int i = 0; i < 9; i++) {
-                        if (mc.player.getInventory().getItem(i).getItem() == Items.LECTERN) {
-                            if (i != mc.player.getInventory().getSelectedSlot()) {
-                                mc.player.getInventory().setSelectedSlot(i);
-                                mc.player.connection.send(new ServerboundSetCarriedItemPacket(i));
-                            }
-
-                            mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
-                            break;
-                        }
+                        mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
+                        break;
                     }
                 }
             }
@@ -402,6 +372,7 @@ public class TradeFinder {
         else if (state == TradeState.SELECT_MANUAL) {
             if (villager != null && lecternPos != null) {
                 state = TradeState.IDLE;
+                SearchSpot.refresh();
             }
         }
     }

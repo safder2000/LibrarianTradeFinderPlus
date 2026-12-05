@@ -10,12 +10,16 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -67,6 +71,7 @@ public class LibrarianTradeFinder implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			TradeFinder.tick();
+			SearchSpot.draw(client);
             if (scheduleOpenConfig) {
                 client.setScreen(new ControlUi(client.screen));
                 scheduleOpenConfig = false;
@@ -95,6 +100,13 @@ public class LibrarianTradeFinder implements ClientModInitializer {
 				if(client.screen == null) {
 					client.setScreen(new ControlUi(null));
 				}
+			}
+		});
+
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+				Screens.getWidgets(screen).add(Button.builder(Component.literal("Trade Finder"), b -> client.setScreen(new ControlUi(screen)))
+						.bounds(6, height - 26, 90, 20).build());
 			}
 		});
 
@@ -135,7 +147,7 @@ public class LibrarianTradeFinder implements ClientModInitializer {
             return InteractionResult.PASS;
         });
 
-		LOGGER.info("Librarian Trade Finder initialized.");
+		LOGGER.info("Librarian Trade Finder Plus initialized.");
 	}
 
 	public static TradeFinderConfig getConfig() {

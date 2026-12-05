@@ -1,5 +1,5 @@
 {
-    "key.category.minecraft.librarian-trade-finder": "Librarian Trade Finder",
+    "key.category.minecraft.librarian-trade-finder": "Librarian Trade Finder Plus",
     "key.librarian-trade-finder.select": "Select Lectern & Librarian",
     "key.librarian-trade-finder.toggle": "Start/Stop Search",
     "key.librarian-trade-finder.config": "Open Config Screen",
@@ -20,7 +20,7 @@
     "librarian-trade-finder.check.interact.failed": "Failed to interact with villager. Try again.",
     "librarian-trade-finder.break.axe.breaking": "The searching process was stopped because your axe is about to break.",
     "librarian-trade-finder.found": "Found enchantment %d for %d emeralds after %d attempts!",
-    "tradefinderui.screen.title": "Librarian Trade Finder",
+    "tradefinderui.screen.title": "Librarian Trade Finder Plus",
     "tradefinderui.options.title": "Options",
     "tradefinderui.buttons.save": "Save & Exit",
     "tradefinderui.buttons.start": "Start Search",

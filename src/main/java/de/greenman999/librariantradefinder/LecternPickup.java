@@ -37,10 +37,26 @@ final class LecternPickup {
 	static TradeState start(LocalPlayer p) {
 		ticks = 0;
 		returnTicks = 0;
-		stand = p.position();
+		Vec3 spot = SearchSpot.standCenter();
+		stand = spot != null ? spot : p.position();
 		walked = false;
 		if (before < 0) before = countLecterns(p);
 		return TradeState.PICKUP;
+	}
+
+	// Walk onto the stand spot before the first reroll, if it is close by.
+	static boolean walkToSpot(LocalPlayer p) {
+		Vec3 spot = SearchSpot.standCenter();
+		if (spot == null || horizontalDist(p, spot) < 0.3 || horizontalDist(p, spot) > 4 || Math.abs(p.getY() - spot.y) > 0.6) return false;
+		reset();
+		stand = spot;
+		walked = true;
+		return true;
+	}
+
+	private static double horizontalDist(LocalPlayer p, Vec3 v) {
+		double dx = v.x - p.getX(), dz = v.z - p.getZ();
+		return Math.sqrt(dx * dx + dz * dz);
 	}
 
 	static TradeState tick(Minecraft mc, LocalPlayer p, BlockPos lecternPos) {
@@ -48,7 +64,7 @@ final class LecternPickup {
 
 		ticks++;
 		int count = countLecterns(p);
-		if (count > before) return pickedUp();
+		if (count > before) return pickedUp(p);
 
 		ItemEntity drop = null;
 		double best = Double.MAX_VALUE;
@@ -65,7 +81,7 @@ final class LecternPickup {
 			if (ticks < FIND_TIMEOUT) return TradeState.PICKUP;
 			release();
 			before = -1;
-			if (count > 0) return walked ? TradeState.RETURN : TradeState.PLACE;
+			if (count > 0) return walked || !atStand(p) ? TradeState.RETURN : TradeState.PLACE;
 			HudUtils.chatMessage(HudUtils.text("Stopped: the dropped lectern is gone and you have no other one.", ChatFormatting.RED));
 			return TradeState.IDLE;
 		}
@@ -80,23 +96,31 @@ final class LecternPickup {
 		return TradeState.PICKUP;
 	}
 
-	private static TradeState pickedUp() {
+	private static TradeState pickedUp(LocalPlayer p) {
 		release();
 		before = -1;
-		return walked ? TradeState.RETURN : TradeState.PLACE;
+		return walked || !atStand(p) ? TradeState.RETURN : TradeState.PLACE;
+	}
+
+	private static boolean atStand(LocalPlayer p) {
+		return stand == null || horizontalDist(p, stand) < 0.25;
 	}
 
 	private static TradeState walkBack(LocalPlayer p) {
 		returnTicks++;
-		double dx = stand.x - p.getX(), dz = stand.z - p.getZ();
-		if (dx * dx + dz * dz < 0.3 * 0.3) {
+		if (stand == null) stand = p.position();
+		if (atStand(p)) {
 			release();
+			p.setDeltaMovement(0, p.getDeltaMovement().y, 0);
 			walked = false;
-			return TradeState.PLACE;
+			Minecraft mc = Minecraft.getInstance();
+			boolean placed = mc.level != null && TradeFinder.lecternPos != null
+					&& mc.level.getBlockState(TradeFinder.lecternPos).getBlock() instanceof net.minecraft.world.level.block.LecternBlock;
+			return placed ? TradeState.CHECK : TradeState.PLACE;
 		}
 		if (returnTicks > WALK_TIMEOUT) {
 			release();
-			HudUtils.chatMessage(HudUtils.text("Stopped: couldn't walk back to your spot after picking up the lectern.", ChatFormatting.RED));
+			HudUtils.chatMessage(HudUtils.text("Stopped: couldn't reach the stand spot (the cyan square). Clear the way or stand there yourself.", ChatFormatting.RED));
 			return TradeState.IDLE;
 		}
 		walkTowards(p, stand);

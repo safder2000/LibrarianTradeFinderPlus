@@ -38,7 +38,9 @@ public class OptionsList extends ContainerObjectSelectionList<OptionsList.Row> {
 		toggle("Teleport to villager", () -> cfg().tpToVillager, v -> cfg().tpToVillager = v,
 				"Teleports you to the villager when the lectern breaks, to grab the dropped lectern. Many servers punish this.");
 		toggle("Prevent axe breaking", () -> cfg().preventAxeBreaking, v -> cfg().preventAxeBreaking = v,
-				"Stops the search when your axe is about to break.");
+				"Never use an axe with 5 or less durability left. With \"Switch axes\" on, another axe is used instead; the search only stops when every axe is worn out.");
+		toggle("Switch axes automatically", () -> cfg().autoAxe, v -> cfg().autoAxe = v,
+				"Starts with your best axe and, when it breaks or wears out, takes the next one from your hotbar or inventory. Any kind of axe works.");
 		toggle("Legit mode", () -> cfg().legitMode, v -> {
 			cfg().legitMode = v;
 			if (!v) cfg().slowDelay = 0;
@@ -46,10 +48,17 @@ public class OptionsList extends ContainerObjectSelectionList<OptionsList.Row> {
 		}, "Looks at the lectern or villager before using it, so anti-cheats see normal aiming.");
 		addEntry(new WidgetRow(new SlowSlider(() -> dirty = true)), 22);
 		toggle("Pick up lectern (budget mode)", () -> cfg().pickupLectern, v -> cfg().pickupLectern = v,
-				"After breaking the lectern, collect the dropped one: if it lands out of reach, sneak over to it, pick it up and walk back. Lets you reroll with a single lectern. Without it the search stops when you run out.");
+				"After breaking the lectern, collect the dropped one: if it lands out of reach, sneak over to it, pick it up and walk back to the stand spot. Lets you reroll with a single lectern. Lecterns anywhere in your inventory are moved to the offhand automatically.");
 
 		toggle("Show skipped books in chat", () -> cfg().showSkipped, v -> cfg().showSkipped = v,
 				"While searching, print every book the villager offered and its price, e.g. \"#12 skipped: Unbreaking II for 21\". Yellow marks a wanted enchantment that was too expensive or too low a level.");
+		addEntry(new Header("Search markers"), 16);
+		toggle("Lectern spot", () -> cfg().markLectern, v -> cfg().markLectern = v,
+				"Orange box where the lectern goes. Keep it clear.");
+		toggle("Stand spot", () -> cfg().markStand, v -> cfg().markStand = v,
+				"Cyan square where you stand while rerolling: the block in front of the lectern. The search walks you back here after picking up a lectern.");
+		toggle("Highlight villager", () -> cfg().markVillager, v -> cfg().markVillager = v,
+				"Purple box around the librarian being rerolled, with the attempt count.");
 		addEntry(new Header("Villager overlay (F7)"), 16);
 		toggle("Overlay", () -> cfg().overlay, v -> cfg().overlay = v, "Master switch for everything below. F7 also toggles it.");
 		toggle("Villager labels", () -> cfg().overlayLabels, v -> cfg().overlayLabels = v,

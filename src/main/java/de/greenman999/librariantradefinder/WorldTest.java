@@ -53,7 +53,7 @@ final class WorldTest {
 			stage = 2;
 		} else if (stage == 2 && mc.player != null && mc.level != null) {
 			mc.options.pauseOnLostFocus = false;
-			if (mc.screen != null && !(mc.screen instanceof ControlUi)) {
+			if (mc.screen != null && !(mc.screen instanceof ControlUi) && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && startTick >= 0 && inWorld - startTick > 1435)) {
 				mc.setScreen(null);
 				return;
 			}
@@ -70,10 +70,12 @@ final class WorldTest {
 				run(mc, String.format("fill %d %d %d %d %d %d minecraft:air", x - 6, y, z - 6, x + 8, y + 4, z + 6));
 				run(mc, String.format("fill %d %d %d %d %d %d minecraft:glass hollow", x + 4, y, z - 1, x + 6, y + 2, z + 1));
 				run(mc, String.format("setblock %d %d %d minecraft:lectern", x + 4, y, z));
-				run(mc, String.format("summon minecraft:villager %d.5 %d %d.5", x + 5, y, z));
+				run(mc, String.format("summon minecraft:villager %s %d %s", x + 5.5, y, z + 0.5));
 				run(mc, "clear @p");
-				run(mc, "item replace entity @p hotbar.0 with minecraft:diamond_axe");
-				run(mc, String.format("tp @p %d.5 %d %d.5 facing %d.5 %d %d.5", x + 1, y, z, x + 4, y, z));
+				run(mc, "item replace entity @p hotbar.0 with minecraft:iron_axe[damage=248]");
+				run(mc, "item replace entity @p inventory.11 with minecraft:diamond_axe");
+				run(mc, "item replace entity @p hotbar.5 with minecraft:lectern");
+				run(mc, String.format("tp @p %s %d %s facing %s %d %s", x + 1.5, y, z + 0.5, x + 4.5, y, z + 0.5));
 			}
 			if (inWorld > 60 && startTick < 0) {
 				Villager v = JobSight.villagerLinkedTo(lectern);
@@ -83,6 +85,8 @@ final class WorldTest {
 					TradeFinder.villager = v;
 					TradeFinder.lecternPos = lectern;
 					cfg.pickupLectern = true;
+						cfg.autoAxe = true;
+						cfg.preventAxeBreaking = true;
 					cfg.tpToVillager = false;
 					cfg.legitMode = true;
 					cfg.slowDelay = 0;
@@ -99,6 +103,7 @@ final class WorldTest {
 					});
 					System.out.println("TF_WORLDTEST start: villager " + v.getId() + " lectern " + lectern.toShortString() + " lecterns in inventory " + LecternPickup.countLecterns(mc.player));
 					TradeFinder.searchList();
+						System.out.println("TF_WORLDTEST stand " + (SearchSpot.stand == null ? "none" : SearchSpot.stand.toShortString()) + " player " + mc.player.blockPosition().toShortString() + " state " + TradeFinder.state + " held " + mc.player.getMainHandItem() + " offhand " + mc.player.getOffhandItem());
 					startTick = inWorld;
 				}
 				return;
@@ -106,7 +111,7 @@ final class WorldTest {
 			if (startTick < 0) return;
 			int t = inWorld - startTick;
 			maxTries = Math.max(maxTries, TradeFinder.tries);
-			if (t % 100 == 0) System.out.println("TF_WORLDTEST t=" + t + " state=" + TradeFinder.state + " tries=" + TradeFinder.tries
+			if (t % 100 == 0) System.out.println("TF_WORLDTEST t=" + t + " state=" + TradeFinder.state + " tries=" + TradeFinder.tries + " pos=" + String.format("%.2f,%.2f", mc.player.getX(), mc.player.getZ()) + " held=" + mc.player.getMainHandItem() + " offhand=" + mc.player.getOffhandItem()
 					+ " lectern placed=" + (mc.level.getBlockState(lectern).getBlock() instanceof LecternBlock) + " in inventory=" + LecternPickup.countLecterns(mc.player));
 			if (t == 300) Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> System.out.println("TF_WORLDTEST screenshot (search): " + c.getString()));
 			if (t == 1400 || (TradeFinder.state == TradeState.IDLE && t > 5 && t < 1400)) {
@@ -115,9 +120,18 @@ final class WorldTest {
 				mc.setScreen(new ControlUi(null));
 			}
 			if (t == 1430) Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> System.out.println("TF_WORLDTEST screenshot (ui): " + c.getString()));
-			if (t == 1440) {
+			if (t == 1432) {
+				mc.setScreen(null);
+				mc.player.connection.sendCommand("tradefinder");
+			}
+			if (t == 1436) {
+				System.out.println("TF_WORLDTEST bare command opened config: " + (mc.screen instanceof ControlUi));
+				mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+			}
+			if (t == 1439) Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> System.out.println("TF_WORLDTEST screenshot (pause): " + c.getString()));
+			if (t == 1445) {
 				System.out.println("TF_WORLDTEST_DONE tries=" + maxTries + " lectern placed=" + (mc.level.getBlockState(lectern).getBlock() instanceof LecternBlock)
-						+ " in inventory=" + LecternPickup.countLecterns(mc.player) + " player=" + mc.player.position());
+						+ " in inventory=" + LecternPickup.countLecterns(mc.player) + " player=" + mc.player.position() + " stand=" + SearchSpot.stand + " held=" + mc.player.getMainHandItem() + " offhand=" + mc.player.getOffhandItem());
 				Runtime.getRuntime().halt(0);
 			}
 		}

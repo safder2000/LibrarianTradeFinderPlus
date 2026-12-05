@@ -37,8 +37,13 @@ public class TradeFinderConfig {
     public int slowDelay = 0;
     public boolean pickupLectern = false;
     public boolean showSkipped = true;
+    public boolean autoAxe = true;
 
-    public boolean overlay = true;
+    public boolean markLectern = true;
+    public boolean markStand = true;
+    public boolean markVillager = true;
+
+    public boolean overlay = false;
     public boolean overlayLabels = true;
     public boolean overlayBlocks = true;
     public boolean overlayLines = true;
@@ -84,7 +89,11 @@ public class TradeFinderConfig {
             json.addProperty("slowDelay", slowDelay);
             json.addProperty("pickupLectern", pickupLectern);
             json.addProperty("showSkipped", showSkipped);
-            json.addProperty("overlay", overlay);
+            json.addProperty("autoAxe", autoAxe);
+            json.addProperty("markLectern", markLectern);
+            json.addProperty("markStand", markStand);
+            json.addProperty("markVillager", markVillager);
+            json.addProperty("overlayEnabled", overlay);
             json.addProperty("overlayLabels", overlayLabels);
             json.addProperty("overlayBlocks", overlayBlocks);
             json.addProperty("overlayLines", overlayLines);
@@ -137,7 +146,11 @@ public class TradeFinderConfig {
                     slowDelay = 3;
                 pickupLectern = bool(json, "pickupLectern", pickupLectern);
                 showSkipped = bool(json, "showSkipped", showSkipped);
-                overlay = bool(json, "overlay", overlay);
+                autoAxe = bool(json, "autoAxe", autoAxe);
+                markLectern = bool(json, "markLectern", markLectern);
+                markStand = bool(json, "markStand", markStand);
+                markVillager = bool(json, "markVillager", markVillager);
+                overlay = bool(json, "overlayEnabled", overlay);
                 overlayLabels = bool(json, "overlayLabels", overlayLabels);
                 overlayBlocks = bool(json, "overlayBlocks", overlayBlocks);
                 overlayLines = bool(json, "overlayLines", overlayLines);

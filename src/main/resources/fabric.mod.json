@@ -1,34 +1,41 @@
 {
 	"schemaVersion": 1,
-	"id": "librarian-trade-finder",
+	"id": "librarian-trade-finder-plus",
 	"version": "${version}",
-	"name": "Librarian Trade Finder",
-	"description": "A fabric mod that helps you find the enchantments you need from a Librarian Villager. SusPoocha edition: price sliders, search, lectern pickup, villager job overlay.",
+	"name": "Librarian Trade Finder Plus",
+	"description": "Rerolls a librarian until it offers the enchanted book you want. Fork of Librarian Trade Finder by Greenman999 with price sliders, enchantment search, single-lectern mode, automatic axe and lectern handling, search markers and a villager job overlay.",
 	"authors": [
-		"Greenman999#8421"
+		"SusPoocha"
+	],
+	"contributors": [
+		"Greenman999 (original Librarian Trade Finder)"
 	],
 	"contact": {
-		"sources": "https://github.com/Greeenman999/LibrarianTradeFinder"
+		"sources": "https://github.com/safder2000/LibrarianTradeFinderPlus",
+		"issues": "https://github.com/safder2000/LibrarianTradeFinderPlus/issues"
 	},
 	"license": "GPL-3.0",
 	"icon": "assets/librarian-trade-finder/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"client": [
 			"de.greenman999.librariantradefinder.LibrarianTradeFinder"
 		],
-        "modmenu": [
-            "de.greenman999.librariantradefinder.compat.ModMenuImpl"
-        ]
+		"modmenu": [
+			"de.greenman999.librariantradefinder.compat.ModMenuImpl"
+		]
 	},
 	"mixins": [
 		"librarian-trade-finder.mixins.json"
 	],
-	"accessWidener" : "librarian-trade-finder.accesswidener",
+	"accessWidener": "librarian-trade-finder.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.19.2",
 		"minecraft": ">=26.1",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"breaks": {
+		"librarian-trade-finder": "*"
 	}
 }

@@ -1,24 +1,28 @@
-# Librarian Trade Finder
-A fabric mod that helps you find the enchantments you need from a Librarian Villager.
+# Librarian Trade Finder Plus
+A Fabric mod that rerolls a librarian villager until it offers the enchanted book you want.
 
-## This fork
-Based on [Greeenman999/LibrarianTradeFinder](https://github.com/Greeenman999/LibrarianTradeFinder) 2.5.0 (Minecraft 26.1.2). Changes:
-- Config screen: enchantment search, selected enchantments listed first, level button and a price slider per enchantment. The slider can't go below the cheapest possible price for that level.
-- Slow mode is a slider (0 to 40 ticks per step).
-- Pick up lectern: collects the broken lectern (walking to it if needed) so one lectern is enough.
-- Skipped books and their prices can be printed in chat while searching.
-- Villager overlay (F7): job, level and trade state above villagers, and which villager took which job block.
+This is a fork of [Librarian Trade Finder](https://github.com/Greeenman999/LibrarianTradeFinder) by **Greenman999**, who wrote the original mod and its search loop. Licensed under GPL-3.0 like the original. If you only need the basics, use the original: [Modrinth](https://modrinth.com/mod/librarian-trade-finder).
+
+## What's different
+- **Config screen**: enchantment search, selected enchantments listed first, a level button and a price slider per enchantment. The slider can't go below the cheapest price that level can have.
+- **Single lectern (budget mode)**: picks the broken lectern back up, walking to it if it lands out of reach, so one lectern is enough.
+- **Stand spot**: the search uses the block in front of the lectern as your standing spot, walks you onto it at the start and back onto it after a pickup.
+- **Search markers**: the lectern spot, the stand spot and the villager being rerolled are outlined in the world. Each one can be turned off.
+- **Lecterns go to the offhand**: lecterns anywhere in your inventory are moved into the offhand automatically.
+- **Axe switching**: starts with your best axe and switches to the next one from your hotbar or inventory when it breaks, or before it breaks if "Prevent axe breaking" is on.
+- **Slow mode** is a slider (0 to 40 ticks per step).
+- **Skipped books** and their prices can be printed in chat while searching.
+- **Villager overlay** (off by default, F7): job, level and trade state above villagers, and which villager took which job block.
+- `/tradefinder` (or `/tf`) with no arguments opens the config, and the pause menu has a Trade Finder button.
 
 ## Demo
 
 https://user-images.githubusercontent.com/81023792/215837935-cf4967b6-59c7-4fef-88cf-0eba47f0b69f.mp4
 
 ## Installation
-Download the jar from [modrinth](https://modrinth.com/mod/librarian-trade-finder).
+Download the jar from [Modrinth](https://modrinth.com/mod/librarian-trade-finder-plus) or the GitHub releases, and remove the original Librarian Trade Finder if you have it (they can't be installed together).
 
 ### If you are playing on a server using an old minecraft version consider using [ViaFabric](https://modrinth.com/mod/viafabric) to use the latest client version.
-
-[![](https://github.com/Prospector/badges/blob/master/modrinth-badge-72h-padded.png?raw=true)](https://modrinth.com/mod/librarian-trade-finder)
 
 Or clone the repository and run `./gradlew build`.
 The compiled jar should be under build/libs/.
@@ -29,7 +33,7 @@ The compiled jar should be under build/libs/.
 2. Place down a Lectern in front of the villager.
 3. (Optional) Set Keybindings (Open Config Screen [Default: `C`], Start/Stop Search [Default: `O`], Select Lectern [Default: `I`])
 4. Look at the Lectern and either press keybinding to Select (Default: `I`) or execute `/tradefinder select`.
-5. Put enough lecterns in your <u>off-hand</u> and an axe in your main-hand. The faster the axe can break the lectern, the faster the mod will be able to search.
+5. Carry at least one lectern (it is moved to your offhand automatically) and one or more axes. The faster the axe can break the lectern, the faster the search. With "Pick up lectern" on, one lectern is enough.
 6. Open Config Screen with the keybinding (Default: `C`) or execute `/tradefinder config`.
 7. On the left side, select the enchantments you want to search for, by simply clicking on them. Then enter the maximum price and level you want to search for.
 8. Configure the other settings on the right to your liking.
@@ -71,4 +75,4 @@ https://youtu.be/yM-0zCL1qAw
  - My Lecterns are disappearing.
    - Sometimes the lecterns dropped, can get behind the lectern or somewhere else. Stop the mod, break the lectern, and try to find all the items. Then start the search again.
 
-### If you have any further issues, create an issue on [my github](https://github.com/Greeenman999/LibrarianTradeFinder/issues) or message me on Discord `@greenman999`.
+### Problems with this fork go to [its issue tracker](https://github.com/safder2000/LibrarianTradeFinderPlus/issues), not to the original author.
